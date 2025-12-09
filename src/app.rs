@@ -3,6 +3,7 @@
 use crate::configuration::app_configuration::{
     AppConfiguration, CPU_SETTINGS_WINDOW_ID, DISK_SETTINGS_WINDOW_ID, GENERAL_SETTINGS_WINDOW_ID,
     MAIN_SETTINGS_WINDOW_ID, MEMORY_SETTINGS_WINDOW_ID, NETWORK_SETTINGS_WINDOW_ID,
+    THERMAL_SETTINGS_WINDOW_ID,
 };
 use crate::core::app_colours::AppColours;
 use crate::core::app_icons::{AppIcons, APP_LOGO_ICON};
@@ -12,10 +13,12 @@ use crate::monitors::cpu_monitor::{CpuMonitor, CpuStats};
 use crate::monitors::disk_monitor::{DiskMonitor, DiskStats};
 use crate::monitors::memory_monitor::{MemoryMonitor, MemoryStats};
 use crate::monitors::network_monitor::{NetworkMonitor, NetworkStats};
+use crate::monitors::thermal_monitor::{ThermalMonitor, ThermalStats};
 use crate::sensors::proc_disk_stats_reader::ProcDiskStatsReader;
 use crate::sensors::proc_meminfo_reader::ProcMemInfoSensorReader;
 use crate::sensors::proc_net_dev_reader::ProcNetDevReader;
 use crate::sensors::proc_stat_reader::ProcStatSensorReader;
+use crate::sensors::sys_thermal_zone_reader::SysThermalZoneSensorReader;
 use crate::ui::components::no_indicator::{no_indicators_content, NoIndicatorProps};
 use crate::ui::settings_forms::main_settings_form::MainSettingsForm;
 use cosmic::app::{Core, Task};
@@ -67,8 +70,10 @@ pub struct AppState {
     cpu: CpuStats,
     /// The current network usage stats
     network: NetworkStats,
-    /// The current disk usage stats   
+    /// The current disk usage stats
     disk: DiskStats,
+    /// The current thermal stats
+    thermal: ThermalStats,
     /// The popup id.
     popup: Option<window::Id>,
 }
@@ -90,6 +95,8 @@ pub enum Message {
     NetworkUpdate(NetworkStats),
     /// The disk usage stats were updated
     DiskUpdate(DiskStats),
+    /// The thermal stats were updated
+    ThermalUpdate(ThermalStats),
     /// The user has updated the settings form
     SettingsFormUpdate(SettingsFormEvent),
     /// The configuration file was changed externally
@@ -230,6 +237,7 @@ impl Application for AppState {
                     let mut cpu_update_interval = tokio::time::interval(config.cpu.update_interval);
                     let mut network_update_interval = tokio::time::interval(config.network.update_interval);
                     let mut disk_update_interval = tokio::time::interval(config.disk.update_interval);
+                    let mut thermal_update_interval = tokio::time::interval(config.thermal.update_interval);
 
                     let mut memory_monitor = (!config.memory.hide_indicator)
                         .then(|| MemoryMonitor::new(ProcMemInfoSensorReader, &config));
@@ -239,6 +247,8 @@ impl Application for AppState {
                         .then(|| NetworkMonitor::new(ProcNetDevReader, &config));
                     let mut disk_monitor = (!config.disk.hide_indicator)
                         .then(|| DiskMonitor::new(ProcDiskStatsReader, &config));
+                    let mut thermal_monitor = (!config.thermal.hide_indicator)
+                        .then(|| ThermalMonitor::new(SysThermalZoneSensorReader, &config));
 
                     loop {
                         tokio::select! {
@@ -262,6 +272,11 @@ impl Application for AppState {
                                     yield Message::DiskUpdate(disk_monitor.poll().unwrap_or_default());
                                 }
                             },
+                            _ = thermal_update_interval.tick(), if !config.thermal.hide_indicator => {
+                                if let Some(thermal_monitor) = thermal_monitor.as_mut() {
+                                    yield Message::ThermalUpdate(thermal_monitor.poll().unwrap_or_default());
+                                }
+                            },
                             _ = cancellation_token.cancelled() => {
                                 break;
                             }
@@ -282,6 +297,9 @@ impl Application for AppState {
             }
             Message::DiskUpdate(disk_usage) => {
                 self.disk = disk_usage;
+            }
+            Message::ThermalUpdate(thermal_stats) => {
+                self.thermal = thermal_stats;
             }
             Message::ConfigFileChanged(configuration) => {
                 self.configuration = configuration;
@@ -321,6 +339,10 @@ impl Application for AppState {
         elements.push(divider::vertical::default().into());
 
         if let Some(element) = self.cpu.draw(&self, is_horizontal) {
+            elements.push(element);
+            elements.push(divider::vertical::default().into())
+        }
+        if let Some(element) = self.thermal.draw(&self, is_horizontal) {
             elements.push(element);
             elements.push(divider::vertical::default().into())
         }
@@ -434,6 +456,11 @@ impl AppState {
             .get(&DISK_SETTINGS_WINDOW_ID.clone())
             .expect("No disk settings form configured.");
 
+        let thermal_settings_form = self
+            .settings_forms
+            .get(&THERMAL_SETTINGS_WINDOW_ID.clone())
+            .expect("No thermal settings form configured.");
+
         let general_settings_form = self
             .settings_forms
             .get(&GENERAL_SETTINGS_WINDOW_ID.clone())
@@ -445,7 +472,7 @@ impl AppState {
             cpu: self.configuration.cpu.update(cpu_settings_form),
             network: self.configuration.network.update(network_settings_form),
             disk: self.configuration.disk.update(disk_settings_form),
-            ..Default::default()
+            thermal: self.configuration.thermal.update(thermal_settings_form),
         }
     }
 

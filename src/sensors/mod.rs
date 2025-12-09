@@ -4,3 +4,4 @@ pub mod sensor_traits;
 pub mod proc_net_dev_reader;
 pub mod network_utilities;
 pub mod proc_disk_stats_reader;
+pub mod sys_thermal_zone_reader;

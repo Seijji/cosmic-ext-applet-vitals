@@ -7,6 +7,7 @@ use once_cell::sync::Lazy;
 use std::collections::BTreeMap;
 use crate::configuration::disk::DiskConfiguration;
 use crate::configuration::general::GeneralConfiguration;
+use crate::configuration::thermal::ThermalConfiguration;
 use crate::core::settings::SettingsForm;
 
 pub static MAIN_SETTINGS_WINDOW_ID: Lazy<cosmic::iced::window::Id> = Lazy::new(|| cosmic::iced::window::Id::unique());
@@ -16,6 +17,7 @@ pub static MEMORY_SETTINGS_WINDOW_ID: Lazy<cosmic::iced::window::Id> = Lazy::new
 pub static NETWORK_SETTINGS_WINDOW_ID: Lazy<cosmic::iced::window::Id> =
     Lazy::new(|| cosmic::iced::window::Id::unique());
 pub static DISK_SETTINGS_WINDOW_ID: Lazy<cosmic::iced::window::Id> = Lazy::new(|| cosmic::iced::window::Id::unique());
+pub static THERMAL_SETTINGS_WINDOW_ID: Lazy<cosmic::iced::window::Id> = Lazy::new(|| cosmic::iced::window::Id::unique());
 
 pub const SENSOR_INTERVAL_MINIMUM_IN_MS: u64 = 250;
 pub const SENSOR_MAX_SAMPLES_MINIMUM: usize = 1;
@@ -37,7 +39,8 @@ pub struct AppConfiguration {
     pub cpu: CpuConfiguration,
     pub memory: MemoryConfiguration,
     pub network: NetworkConfiguration,
-    pub disk: DiskConfiguration
+    pub disk: DiskConfiguration,
+    pub thermal: ThermalConfiguration
 }
 
 impl AppConfiguration {
@@ -46,8 +49,9 @@ impl AppConfiguration {
             (GENERAL_SETTINGS_WINDOW_ID.clone(), SettingsForm::from(&self.general)),
             (CPU_SETTINGS_WINDOW_ID.clone(), SettingsForm::from(&self.cpu)),
             (MEMORY_SETTINGS_WINDOW_ID.clone(), SettingsForm::from(&self.memory)),
-            (NETWORK_SETTINGS_WINDOW_ID.clone(), SettingsForm::from(&self.network)),        
-            (DISK_SETTINGS_WINDOW_ID.clone(), SettingsForm::from(&self.disk))
+            (NETWORK_SETTINGS_WINDOW_ID.clone(), SettingsForm::from(&self.network)),
+            (DISK_SETTINGS_WINDOW_ID.clone(), SettingsForm::from(&self.disk)),
+            (THERMAL_SETTINGS_WINDOW_ID.clone(), SettingsForm::from(&self.thermal))
         ])
     }
 }

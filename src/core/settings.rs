@@ -1,12 +1,13 @@
 use std::time::Duration;
 use cosmic::iced::window;
 use indexmap::IndexMap;
-use crate::configuration::app_configuration::{CPU_SETTINGS_WINDOW_ID, DISK_SETTINGS_WINDOW_ID, GENERAL_SETTINGS_WINDOW_ID, HIDE_INDICATOR_SETTING_KEY, HIDE_LABEL_SETTING_KEY, LABEL_COLOUR_SETTING_KEY, LABEL_TEXT_SETTING_KEY, MAX_SAMPLES_SETTING_KEY, MEMORY_SETTINGS_WINDOW_ID, NETWORK_SETTINGS_WINDOW_ID, UPDATE_INTERVAL_SETTING_KEY, FIX_INDICATOR_SIZE_SETTING_KEY};
+use crate::configuration::app_configuration::{CPU_SETTINGS_WINDOW_ID, DISK_SETTINGS_WINDOW_ID, GENERAL_SETTINGS_WINDOW_ID, HIDE_INDICATOR_SETTING_KEY, HIDE_LABEL_SETTING_KEY, LABEL_COLOUR_SETTING_KEY, LABEL_TEXT_SETTING_KEY, MAX_SAMPLES_SETTING_KEY, MEMORY_SETTINGS_WINDOW_ID, NETWORK_SETTINGS_WINDOW_ID, THERMAL_SETTINGS_WINDOW_ID, UPDATE_INTERVAL_SETTING_KEY, FIX_INDICATOR_SIZE_SETTING_KEY};
 use crate::configuration::cpu::CpuConfiguration;
 use crate::configuration::disk::DiskConfiguration;
 use crate::configuration::general::GeneralConfiguration;
 use crate::configuration::memory::MemoryConfiguration;
 use crate::configuration::network::NetworkConfiguration;
+use crate::configuration::thermal::ThermalConfiguration;
 use crate::configuration::validation::ConfigurationValidation;
 use crate::fl;
 
@@ -113,6 +114,24 @@ impl From<&DiskConfiguration> for SettingsForm {
         SettingsForm {
             settings_window_id: DISK_SETTINGS_WINDOW_ID.clone(),
             title: fl!("settings-disk-title"),
+            values,
+        }
+    }
+}
+
+impl From<&ThermalConfiguration> for SettingsForm {
+    fn from(config: &ThermalConfiguration) -> SettingsForm {
+        let values = build_shared_settings(
+            config.hide_indicator,
+            config.hide_label,
+            config.update_interval,
+            config.max_samples,
+            config.label_colour.clone(),
+            config.label_text.clone(),
+        );
+        SettingsForm {
+            settings_window_id: THERMAL_SETTINGS_WINDOW_ID.clone(),
+            title: fl!("settings-thermal-title"),
             values,
         }
     }

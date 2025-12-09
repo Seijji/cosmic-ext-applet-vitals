@@ -1,5 +1,6 @@
 example-row = Example row
 settings-cpu-title = CPU Settings
+settings-thermal-title = Thermal Settings
 settings-memory-title = Memory Settings
 settings-disk-title = Disk Settings
 settings-network-title = Network Settings
